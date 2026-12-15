@@ -12,6 +12,7 @@ contextBridge.exposeInMainWorld('piet', {
   launchInstance: id => ipcRenderer.invoke('launch-instance', id),
   searchMods: input => ipcRenderer.invoke('search-mods', input),
   installModrinth: input => ipcRenderer.invoke('install-modrinth', input),
+  installCurseForge: input => ipcRenderer.invoke('install-curseforge', input),
   saveCurseForgeKey: key => ipcRenderer.invoke('save-curseforge-key', key),
 
   getUpdateState: () => ipcRenderer.invoke('get-update-state'),
