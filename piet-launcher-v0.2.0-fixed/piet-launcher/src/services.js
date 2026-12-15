@@ -396,6 +396,48 @@ async function installModrinth({ projectId, instanceId }) {
   return { installed, message: installed.length ? `${installed.length} Mod-Datei(en) installiert.` : 'Diese Mod und ihre Abhängigkeiten sind bereits installiert.' };
 }
 
+async function installCurseForge({ modId, instanceId }) {
+  const instances = await listInstances();
+  const instance = instances.find(item => item.id === instanceId);
+  if (!instance) throw new Error('Bitte wähle zuerst eine Instanz aus.');
+  if (instance.loader !== 'fabric') throw new Error('CurseForge-Mods können derzeit nur in einer Fabric-Instanz installiert werden.');
+  const apiKey = await loadCurseForgeKey();
+  if (!apiKey) throw new Error('Für CurseForge wird ein freigegebener API-Schlüssel benötigt.');
+  if (!/^\\d+$/.test(String(modId))) throw new Error('Ungültige CurseForge-Mod-ID.');
+  const headers = { 'x-api-key': apiKey };
+  const params = new URLSearchParams({ gameVersion: instance.gameVersion, modLoaderType: '4', pageSize: '20' });
+  const filesResponse = await fetchJson(`${CURSEFORGE}/mods/${modId}/files?${params}`, { headers });
+  const candidates = (filesResponse.data || []).filter(file =>
+    file.isAvailable !== false && file.gameVersions?.includes(instance.gameVersion) &&
+    file.fileName?.toLowerCase().endsWith('.jar')
+  );
+  const candidate = candidates[0];
+  if (!candidate) throw new Error('Für diese Mod wurde keine passende Fabric-JAR für die gewählte Version gefunden.');
+  const details = await fetchJson(`${CURSEFORGE}/mods/${modId}/files/${candidate.id}`, { headers });
+  const file = details.data || candidate;
+  if (!file.downloadUrl) throw new Error('CurseForge stellt für diese Datei keinen direkten Download bereit. Öffne die Mod-Seite zum Download.');
+  const url = new URL(file.downloadUrl);
+  if (url.protocol !== 'https:' || !(url.hostname === 'forgecdn.net' || url.hostname.endsWith('.forgecdn.net'))) {
+    throw new Error('Der Mod-Download stammt nicht von einem erlaubten CurseForge-Server.');
+  }
+  const filename = validModFilename(file.fileName || candidate.fileName);
+  const modsPath = dataPath('instances', instanceId, 'mods');
+  await ensureDir(modsPath);
+  const outputPath = await uniqueFilename(modsPath, filename, String(file.id));
+  const response = await fetch(url, { headers: { ...headers, 'User-Agent': 'PietLauncher/0.3.0' }, signal: AbortSignal.timeout(90000) });
+  if (!response.ok) throw new Error(`CurseForge-Download fehlgeschlagen (${response.status}).`);
+  const announcedSize = Number(response.headers.get('content-length') || file.fileLength || 0);
+  if (announcedSize > MAX_MOD_BYTES) throw new Error('Die Mod-Datei ist größer als 250 MB.');
+  const buffer = Buffer.from(await response.arrayBuffer());
+  if (!buffer.length || buffer.length > MAX_MOD_BYTES) throw new Error('Die Mod-Datei ist leer oder größer als 250 MB.');
+  const hash = (file.hashes || []).find(item => item.algo === 1);
+  if (!hash) throw new Error('Für diese Datei gibt es keine SHA-1-Prüfsumme.');
+  const actual = crypto.createHash('sha1').update(buffer).digest('hex');
+  if (actual.toLowerCase() !== String(hash.value).toLowerCase()) throw new Error('Die Mod-Datei hat die erwartete Prüfsumme nicht. Der Download wurde verworfen.');
+  await fs.writeFile(outputPath, buffer, { flag: 'wx' });
+  return { installed: [filename], message: 'CurseForge-Mod wurde installiert.' };
+}
+
 function setWindow(window) { windowRef = window; }
 
 module.exports = {
