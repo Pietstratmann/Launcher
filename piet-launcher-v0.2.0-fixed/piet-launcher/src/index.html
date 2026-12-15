@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:;" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' https://cdn.modrinth.com https://media.forgecdn.net data:;" />
   <title>Piet Launcher</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -15,24 +15,63 @@
     <button class="nav" data-page="mods"><span>▦</span> Mod-Bibliothek</button>
     <button class="nav" data-page="instances"><span>▣</span> Instanzen</button>
     <button class="nav" data-page="versions"><span>◷</span> Versionen</button>
-    <div class="sidebar-bottom"><button class="nav" data-page="settings"><span>⚙</span> Einstellungen</button><div class="profile"><div class="avatar">P</div><div><b>Offline-Profil</b><small>Nicht angemeldet</small></div><i class="status-dot"></i></div></div>
+    <div class="sidebar-bottom">
+      <button class="nav" data-page="settings"><span>⚙</span> Einstellungen</button>
+      <div class="profile"><div class="avatar" id="profile-avatar">P</div><div><b id="profile-name">Offline-Profil</b><small id="profile-status">Nicht angemeldet</small></div><i class="status-dot"></i></div>
+    </div>
   </aside>
   <main class="main">
     <header class="topbar"><div class="crumb">PIET LAUNCHER <span>/</span> <b id="crumb">ÜBERSICHT</b></div><button class="account" id="login">◉　Mit Microsoft anmelden</button></header>
     <section class="page" id="page-home">
-      <div class="welcome"><div><div class="eyebrow">DEIN MINECRAFT. DEINE REGELN.</div><h1>Willkommen zurück.</h1><p>Alles bereit für dein nächstes Abenteuer?</p></div><div class="version-pill"><span class="dot"></span> LAUNCHER V0.2.0 · VORSCHAU</div></div>
-      <div class="hero"><div class="hero-content"><div class="tag">DEIN SPIEL · DEIN SETUP</div><h2>Deine Welt<br/><em>wartet auf dich.</em></h2><p>Verwalte deine Minecraft-Installationen, entdecke Mods und starte mit deinem eigenen Setup.</p><button class="primary" id="play">▶　Minecraft starten</button><small class="muted">Spielstart wird in einem kommenden Entwicklungsschritt aktiviert.</small></div><div class="orb orb-one"></div><div class="orb orb-two"></div><div class="hero-mark">P</div></div>
+      <div class="welcome"><div><div class="eyebrow">DEIN MINECRAFT. DEIN SETUP.</div><h1>Willkommen zurück.</h1><p>Verwalte deine Instanzen, Mods und Minecraft-Versionen.</p></div><div class="version-pill"><span class="dot"></span> V0.3.0 · VORSCHAU</div></div>
+      <div class="auth-panel hidden" id="auth-panel" aria-live="polite">
+        <b id="auth-title">Microsoft-Anmeldung</b><p id="auth-message">Öffne die Microsoft-Seite und gib dort den Code ein.</p>
+        <div class="auth-code-row"><code id="auth-code"></code><button class="secondary small" id="open-auth-link">Microsoft-Seite öffnen</button></div>
+      </div>
+      <div class="hero"><div class="hero-content"><div class="tag">DEIN SPIEL · DEINE INSTANZEN</div><h2>Deine Welt<br/><em>wartet auf dich.</em></h2><p>Erstelle ein Profil, wähle eine Minecraft-Version und starte dein Spiel.</p><div class="launch-row"><select id="quick-launch-instance" aria-label="Instanz zum Starten"><option value="">Keine Instanz ausgewählt</option></select><button class="primary" id="play">▶　Minecraft starten</button></div><small class="muted" id="launch-status">Minecraft-Java-Konto und Java-Laufzeit werden zum Starten benötigt.</small></div><div class="orb orb-one"></div><div class="orb orb-two"></div><div class="hero-mark">P</div></div>
       <div class="section-heading"><div><h3>Schnellzugriff</h3><p>Die wichtigsten Bereiche deines Launchers.</p></div></div>
-      <div class="quick-grid"><button class="quick-card" data-go="mods"><div class="quick-icon">▦</div><b>Mods entdecken</b><span>Finde neue Mods für dein Spiel.</span><i>↗</i></button><button class="quick-card" data-go="instances"><div class="quick-icon">▣</div><b>Instanzen verwalten</b><span>Organisiere deine Spielprofile.</span><i>↗</i></button><button class="quick-card" data-go="versions"><div class="quick-icon">◷</div><b>Versionen</b><span>Plane deine Minecraft-Versionen.</span><i>↗</i></button></div>
+      <div class="quick-grid"><button class="quick-card" data-go="mods"><div class="quick-icon">▦</div><b>Mods entdecken</b><span>Suche auf Modrinth und CurseForge.</span><i>↗</i></button><button class="quick-card" data-go="instances"><div class="quick-icon">▣</div><b>Instanzen verwalten</b><span>Trenne Versionen und Mods voneinander.</span><i>↗</i></button><button class="quick-card" data-go="versions"><div class="quick-icon">◷</div><b>Versionen</b><span>Sieh dir aktuelle Minecraft-Releases an.</span><i>↗</i></button></div>
     </section>
-    <section class="page hidden" id="page-mods"><div class="page-title"><div class="eyebrow">ENTDECKEN</div><h1>Mod-Bibliothek</h1><p>Ein zentraler Ort für deine Erweiterungen.</p></div><div class="notice"><b>Mod-Store kommt als Nächstes.</b><span>Die Anbindung an Modrinth und CurseForge wird in einem späteren Schritt ergänzt. Downloads werden dann direkt aus den jeweiligen Quellen geladen.</span></div><div class="empty-state"><div class="empty-icon">▦</div><h3>Deine Mod-Sammlung beginnt hier</h3><p>Suche, installiere und aktualisiere Mods passend zu deiner Instanz.</p></div></section>
-    <section class="page hidden" id="page-instances"><div class="page-title"><div class="eyebrow">DEINE INSTALLATIONEN</div><h1>Instanzen</h1><p>Unterschiedliche Setups sauber voneinander getrennt.</p></div><div class="instance-card"><div class="instance-logo">MC</div><div class="instance-info"><b>Vanilla-Profil</b><span>Beispielprofil · Noch nicht installiert</span><small>Minecraft-Version: nicht ausgewählt</small></div><span class="pill">VORBEREITET</span></div><button class="secondary" id="new-instance">＋　Neue Instanz (bald verfügbar)</button></section>
-    <section class="page hidden" id="page-versions"><div class="page-title"><div class="eyebrow">SPIELVERSIONEN</div><h1>Versionen</h1><p>Wähle später deine gewünschte Minecraft-Version und Mod-Loader.</p></div><div class="version-grid"><div class="info-card"><b>Vanilla</b><span>Offizielles Minecraft ohne Mod-Loader.</span></div><div class="info-card"><b>Fabric</b><span>Leichter Mod-Loader für viele Mods.</span></div><div class="info-card"><b>Forge</b><span>Mod-Loader mit großem Mod-Ökosystem.</span></div><div class="info-card"><b>NeoForge</b><span>Mod-Loader für unterstützte Versionen.</span></div></div></section>
-    <section class="page hidden" id="page-settings"><div class="page-title"><div class="eyebrow">ANPASSEN</div><h1>Einstellungen</h1><p>Dein Launcher, deine Konfiguration.</p></div><div class="settings-card"><div><b>Design</b><span>Schwarz / Lila</span></div><span class="pill">AKTIV</span></div><div class="settings-card"><div><b>Unterstützte Systeme</b><span>Windows 10 und Windows 11</span></div></div><div class="settings-card"><div><b>Konto</b><span>Microsoft-Anmeldung wird vorbereitet.</span></div><button class="secondary small" id="login-settings">Anmelden</button></div>
-      <div class="settings-card update-card"><div><b>Launcher-Updates</b><span id="update-status">Update-Status wird geladen …</span><small id="update-detail">Deine Welten, Mods und Einstellungen bleiben bei Updates erhalten.</small></div><div class="update-actions"><button class="secondary small" id="check-updates">Nach Updates suchen</button><button class="primary small hidden" id="install-update">Jetzt neu starten</button></div></div></section>
+
+    <section class="page hidden" id="page-mods">
+      <div class="page-title"><div class="eyebrow">ENTDECKEN</div><h1>Mod-Bibliothek</h1><p>Finde Mods passend zu deiner ausgewählten Fabric-Instanz.</p></div>
+      <div class="mod-toolbar">
+        <select id="mod-provider" aria-label="Mod-Plattform"><option value="modrinth">Modrinth</option><option value="curseforge">CurseForge</option></select>
+        <input id="mod-search" type="search" maxlength="100" placeholder="Mods suchen …" aria-label="Mods suchen" />
+        <select id="mod-instance" aria-label="Instanz für Mods"><option value="">Instanz auswählen</option></select>
+        <button class="primary small" id="search-mods">Suchen</button>
+      </div>
+      <div class="notice"><b>Mod-Downloads</b><span>Mods werden nur aus der ausgewählten Plattform geladen und auf unterstützte Minecraft-Versionen und Loader geprüft. CurseForge erfordert einen freigegebenen API-Schlüssel.</span></div>
+      <div id="mod-results" class="mod-results"><p class="empty-hint">Suche nach einer Mod, um passende Projekte zu sehen.</p></div>
+      <details class="key-settings"><summary>CurseForge verbinden</summary><div class="key-row"><input id="curseforge-key" type="password" autocomplete="off" placeholder="Freigegebener CurseForge-API-Schlüssel" /><button class="secondary small" id="save-curseforge-key">Schlüssel lokal speichern</button></div><small>Der Schlüssel wird verschlüsselt auf diesem Gerät gespeichert. Beantrage deinen eigenen Schlüssel über CurseForge; bitte keinen fremden Schlüssel verwenden.</small></details>
+    </section>
+
+    <section class="page hidden" id="page-instances">
+      <div class="page-title"><div class="eyebrow">DEINE INSTALLATIONEN</div><h1>Instanzen</h1><p>Jede Instanz erhält einen eigenen Minecraft-Ordner.</p></div>
+      <form class="create-instance" id="instance-form">
+        <label>Name<input id="instance-name" required maxlength="48" placeholder="Zum Beispiel: Mein Fabric-Profil" /></label>
+        <label>Minecraft-Version<select id="instance-version" required><option value="">Versionen werden geladen …</option></select></label>
+        <label>Mod-Loader<select id="instance-loader"><option value="fabric">Fabric</option><option value="vanilla">Vanilla</option></select></label>
+        <button class="primary small" type="submit">＋ Instanz erstellen</button>
+      </form>
+      <div id="instances-list" class="instances-list"><p class="empty-hint">Deine Instanzen werden geladen …</p></div>
+    </section>
+
+    <section class="page hidden" id="page-versions">
+      <div class="page-title"><div class="eyebrow">SPIELVERSIONEN</div><h1>Minecraft-Releases</h1><p>Die Liste stammt aus dem offiziellen Versionsverzeichnis von Minecraft.</p></div>
+      <div id="version-list" class="version-list"><p class="empty-hint">Versionen werden geladen …</p></div>
+    </section>
+
+    <section class="page hidden" id="page-settings">
+      <div class="page-title"><div class="eyebrow">ANPASSEN</div><h1>Einstellungen</h1><p>Dein Launcher, deine Konfiguration.</p></div>
+      <div class="settings-card"><div><b>Design</b><span>Schwarz / Lila</span></div><span class="pill">AKTIV</span></div>
+      <div class="settings-card"><div><b>Unterstützte Systeme</b><span>Windows 10 und Windows 11</span></div></div>
+      <div class="settings-card"><div><b>Microsoft-Konto</b><span id="settings-account">Noch kein Konto verbunden.</span></div><button class="secondary small" id="login-settings">Anmelden</button><button class="secondary small hidden" id="logout">Abmelden</button></div>
+      <div class="settings-card update-card"><div><b>Launcher-Updates</b><span id="update-status">Update-Status wird geladen …</span><small id="update-detail">Deine Welten, Mods und Einstellungen bleiben bei Updates erhalten.</small></div><div class="update-actions"><button class="secondary small" id="check-updates">Nach Updates suchen</button><button class="primary small hidden" id="install-update">Jetzt neu starten</button></div></div>
+    </section>
     <footer>PIET LAUNCHER <span>·</span> IN ENTWICKLUNG <span class="footer-right">Mit Sorgfalt gebaut.</span></footer>
   </main>
-  <div class="toast" id="toast" role="status"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="renderer.js"></script>
 </body>
 </html>
