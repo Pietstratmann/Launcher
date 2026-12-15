@@ -1,36 +1,52 @@
-# Piet Launcher v0.2.0
+# Piet Launcher v0.3.0
 
-Windows 10/11 Desktop-App (Electron), dunkles Schwarz-Lila-Design.
+Windows 10/11 desktop app built with Electron, with a black and purple interface.
 
-## Start im Entwicklungsmodus
+## Start the launcher
 
-1. Node.js 20 oder neuer installieren.
-2. In diesem Ordner ein Terminal öffnen.
-3. `npm install` ausführen.
-4. `npm start` ausführen.
+1. Install Node.js 20 or newer.
+2. Open a terminal in this project folder.
+3. Run `npm install`.
+4. Run `npm start`.
 
-## Windows-Installer bauen
+## Microsoft account
 
-`BUILD-WINDOWS.bat` doppelklicken oder `npm run dist` ausführen. Der Installer liegt danach im Ordner `release`.
+Choose **Mit Microsoft anmelden**. The launcher opens Microsoft's device sign-in page and shows a one-time code. Enter the code on Microsoft's page yourself. The launcher never asks for or receives your Microsoft password.
 
-## Update-System (GitHub Releases)
+The launcher retrieves a Minecraft Java profile through Microsoft/Xbox/Minecraft authentication. It does not provide offline or unlicensed access. Authentication tokens are stored in the user's Windows-protected app storage using Electron's `safeStorage`; only the Minecraft profile name and ID are shown to the interface.
 
-Der Launcher verwendet `electron-updater`. Die Update-Oberfläche und die Prüfung sind eingebaut. Damit veröffentlichte Updates tatsächlich gefunden werden, muss vor dem ersten Release in `package.json` unter `build.publish` der GitHub-Benutzername anstelle von `Pietstratmann` eingetragen werden. Das Repository muss `piet-launcher` heißen.
+A Microsoft account must own or otherwise have access to Minecraft: Java Edition to launch the game.
 
-Für ein Release:
+## Minecraft instances
 
-1. GitHub-Repository `piet-launcher` erstellen.
-2. `build.publish.owner` in `package.json` auf den eigenen GitHub-Benutzernamen setzen.
-3. Versionsnummer in `package.json` bei jeder Veröffentlichung erhöhen.
-4. `npm install` und `npm run dist` ausführen.
-5. Installer sowie die von electron-builder erzeugten Dateien `latest.yml` und `.blockmap` als Assets einer GitHub-Release veröffentlichen.
+Create separate **Vanilla** or **Fabric** instances. Each instance has its own game folder, mods folder, and settings. The first launch downloads the selected Minecraft release and its required files through Minecraft Launcher Core. The launcher currently lists official releases and supports Fabric; Forge and NeoForge are not implemented yet.
 
-Erst nach Veröffentlichung eines Releases kann die Update-Funktion produktiv Updates herunterladen. Im Entwicklungsmodus ist sie absichtlich deaktiviert. Die automatische Installation erfolgt beim Beenden der App; ein bereits heruntergeladenes Update kann über „Jetzt neu starten“ installiert werden.
+Java must be installed and available on Windows as `java` for the game process to start.
 
-## Datenschutz / Nutzerdaten
+## Mods
 
-App-Einstellungen und Minecraft-Instanzen sollten künftig im Benutzerprofil (`app.getPath('userData')` bzw. einem eigenen Minecraft-Verzeichnis) gespeichert werden, nicht im Installationsordner. Der NSIS-Installer aktualisiert die Programmdateien; persönliche Spieldaten werden dadurch nicht absichtlich gelöscht.
+- **Modrinth:** search for mods that match the selected instance's Minecraft version and loader. The launcher installs compatible Fabric files and required Modrinth dependencies, then verifies their published SHA-1 or SHA-512 hash.
+- **CurseForge:** search and install Fabric mods for the selected Minecraft version. CurseForge requires an API key approved for third-party use. Apply using [CurseForge's API key instructions](https://support.curseforge.com/support/solutions/articles/9000208346); the key is encrypted on this PC and is not included in the repository. Downloads are checked against the SHA-1 hash supplied by CurseForge.
 
-## Aktueller Funktionsumfang
+Mods run as third-party code inside Minecraft. Only install projects you trust.
 
-Die Update-Integration ist vorbereitet. Microsoft-Anmeldung, Minecraft-Download/-Start und Mod-Store sind noch nicht implementiert.
+## Windows installer
+
+Run `BUILD-WINDOWS.bat` or `npm run dist`. The installer is written to the `release` folder.
+
+## Launcher updates
+
+The existing GitHub Release updater remains in the project. Its release configuration is unchanged in this feature update.
+
+## Local data
+
+Settings, encrypted authentication cache, instances, mods and worlds are stored below Electron's `app.getPath('userData')`. Removing an instance deletes that instance's folder, including its worlds and mods.
+
+## Current features
+
+- Microsoft device sign-in for Minecraft Java
+- Vanilla and Fabric instances with isolated folders
+- Minecraft release list and launch preparation
+- Modrinth search and compatible mod installation
+- CurseForge search and installation when an approved API key is configured
+- Existing GitHub Release updater

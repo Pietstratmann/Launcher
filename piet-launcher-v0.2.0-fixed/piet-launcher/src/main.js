@@ -1,15 +1,14 @@
 const { app, BrowserWindow, ipcMain, shell } = require('electron');
 const path = require('node:path');
 const { autoUpdater } = require('electron-updater');
+const services = require('./services');
 
 let mainWindow;
 let updateState = { status: 'idle', message: 'Noch nicht geprüft.' };
 
 function sendUpdateState(status, message, extra = {}) {
   updateState = { status, message, ...extra };
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send('update-status', updateState);
-  }
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('update-status', updateState);
 }
 
 function createWindow() {
@@ -28,8 +27,9 @@ function createWindow() {
       sandbox: true
     }
   });
+  services.setWindow(mainWindow);
   mainWindow.loadFile(path.join(__dirname, 'index.html'));
-  mainWindow.on('closed', () => { mainWindow = null; });
+  mainWindow.on('closed', () => { mainWindow = null; services.setWindow(null); });
 }
 
 function setupUpdater() {
@@ -65,11 +65,33 @@ app.whenReady().then(() => {
   });
 });
 
-ipcMain.handle('open-external', async (_event, url) => {
-  if (typeof url !== 'string' || !/^https:\/\//i.test(url)) return false;
-  await shell.openExternal(url);
-  return true;
+ipcMain.handle('open-external', async (_event, rawUrl) => {
+  try {
+    const url = new URL(rawUrl);
+    const allowed = ['microsoft.com', 'www.microsoft.com', 'modrinth.com', 'www.modrinth.com', 'www.curseforge.com'];
+    if (url.protocol !== 'https:' || !allowed.includes(url.hostname)) return false;
+    await shell.openExternal(url.toString());
+    return true;
+  } catch { return false; }
 });
+
+ipcMain.handle('sign-in', () => services.signIn());
+ipcMain.handle('get-account', () => services.getAccount());
+ipcMain.handle('sign-out', () => services.signOut());
+ipcMain.handle('get-versions', () => services.getVersions());
+ipcMain.handle('get-instances', () => services.listInstances());
+ipcMain.handle('create-instance', (_event, input) => services.createInstance(input || {}));
+ipcMain.handle('delete-instance', (_event, id) => services.deleteInstance(id));
+ipcMain.handle('launch-instance', (_event, id) => services.launchInstance(id));
+ipcMain.handle('search-mods', (_event, input) => {
+  const request = input || {};
+  return request.provider === 'curseforge'
+    ? services.searchCurseForge(request)
+    : services.searchModrinth(request);
+});
+ipcMain.handle('install-modrinth', (_event, input) => services.installModrinth(input || {}));
+ipcMain.handle('install-curseforge', (_event, input) => services.installCurseForge(input || {}));
+ipcMain.handle('save-curseforge-key', (_event, key) => services.saveCurseForgeKey(key));
 
 ipcMain.handle('get-update-state', () => updateState);
 ipcMain.handle('check-for-updates', async () => {
