@@ -87,12 +87,16 @@ function createAuthflow() {
     { flow: 'live', authTitle: Titles.MinecraftJava, deviceType: 'Win32' },
     async code => {
       const verificationUri = code.verificationUri || 'https://www.microsoft.com/link';
+      const link = new URL(verificationUri);
+      if (link.protocol !== 'https:' || !['microsoft.com', 'www.microsoft.com'].includes(link.hostname)) {
+        throw new Error('Die Microsoft-Anmeldeseite hat eine unerwartete Adresse zurückgegeben.');
+      }
       send('auth-code', {
         userCode: code.userCode,
         verificationUri,
         message: code.message || 'Öffne die Microsoft-Seite und gib dort den angezeigten Code ein.'
       });
-      await shell.openExternal(verificationUri);
+      await shell.openExternal(link.toString());
     }
   );
 }
