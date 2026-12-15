@@ -90,6 +90,7 @@ ipcMain.handle('search-mods', (_event, input) => {
     : services.searchModrinth(request);
 });
 ipcMain.handle('install-modrinth', (_event, input) => services.installModrinth(input || {}));
+ipcMain.handle('install-curseforge', (_event, input) => services.installCurseForge(input || {}));
 ipcMain.handle('save-curseforge-key', (_event, key) => services.saveCurseForgeKey(key));
 
 ipcMain.handle('get-update-state', () => updateState);
