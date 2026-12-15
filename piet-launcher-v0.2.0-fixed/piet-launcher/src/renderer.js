@@ -261,7 +261,7 @@ function renderMods(results) {
     body.append(title, author, description);
     const actions = document.createElement('div');
     actions.className = 'mod-actions';
-    if (mod.source === 'modrinth') {
+    if (mod.source === 'modrinth' || mod.source === 'curseforge') {
       const install = document.createElement('button');
       install.className = 'primary small';
       install.textContent = 'Installieren';
@@ -270,7 +270,9 @@ function renderMods(results) {
         install.disabled = true;
         install.textContent = 'Installiere …';
         try {
-          const result = await window.piet.installModrinth({ projectId: mod.id, instanceId });
+          const result = mod.source === 'curseforge'
+            ? await window.piet.installCurseForge({ modId: mod.id, instanceId })
+            : await window.piet.installModrinth({ projectId: mod.id, instanceId });
           notify(result.message);
         } catch (error) { notify(error.message || 'Installation fehlgeschlagen.'); }
         finally { install.disabled = false; install.textContent = 'Installieren'; }
