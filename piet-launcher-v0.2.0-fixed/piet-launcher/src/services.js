@@ -185,16 +185,39 @@ async function deleteInstance(id) {
 }
 
 async function fabricProfile(root, gameVersion) {
+  const versionsManifest = await fetchJson('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json');
+  const baseVersion = versionsManifest.versions?.find(item => item.id === gameVersion && item.type === 'release');
+  if (!baseVersion) throw new Error(`Minecraft-Version ${gameVersion} ist nicht mehr im offiziellen Release-Verzeichnis.`);
+  const base = await fetchJson(baseVersion.url);
   const loaders = await fetchJson(`https://meta.fabricmc.net/v2/versions/loader/${encodeURIComponent(gameVersion)}`);
   const chosen = loaders.find(item => item.loader?.stable) || loaders[0];
   if (!chosen?.loader?.version) throw new Error(`Fabric unterstützt Minecraft ${gameVersion} derzeit nicht.`);
-  const profile = await fetchJson(
+  const fabric = await fetchJson(
     `https://meta.fabricmc.net/v2/versions/loader/${encodeURIComponent(gameVersion)}/${encodeURIComponent(chosen.loader.version)}/profile/json`
   );
-  const id = profile.id;
+  const id = fabric.id;
+  const baseLibraries = base.libraries || [];
+  const libraryNames = new Set(baseLibraries.map(library => library.name));
+  const fabricLibraries = (fabric.libraries || []).filter(library => !libraryNames.has(library.name));
+  const merged = {
+    ...base,
+    ...fabric,
+    id,
+    downloads: base.downloads,
+    assetIndex: base.assetIndex,
+    assets: base.assets,
+    javaVersion: base.javaVersion,
+    libraries: [...baseLibraries, ...fabricLibraries],
+    arguments: {
+      ...(base.arguments || {}),
+      ...(fabric.arguments || {}),
+      game: [...(base.arguments?.game || []), ...(fabric.arguments?.game || [])],
+      jvm: fabric.arguments?.jvm?.length ? fabric.arguments.jvm : (base.arguments?.jvm || [])
+    }
+  };
   const versionFolder = path.join(root, 'versions', id);
   await ensureDir(versionFolder);
-  await fs.writeFile(path.join(versionFolder, `${id}.json`), JSON.stringify(profile, null, 2), 'utf8');
+  await fs.writeFile(path.join(versionFolder, `${id}.json`), JSON.stringify(merged, null, 2), 'utf8');
   return id;
 }
 
@@ -205,6 +228,7 @@ async function launchInstance(id) {
   if (!instance) throw new Error('Instanz nicht gefunden.');
   const flow = createAuthflow();
   const auth = await flow.getMinecraftJavaToken({ fetchEntitlements: true, fetchProfile: true });
+  const xbox = await flow.getXboxToken('rp://api.minecraftservices.com/');
   if (!auth?.token || !auth.profile?.id || !auth.profile?.name) {
     throw new Error('Bitte melde dich zuerst mit einem Minecraft-Java-Konto an.');
   }
@@ -232,11 +256,11 @@ async function launchInstance(id) {
 
   const authorization = {
     access_token: auth.token,
-    client_token: 'piet-launcher',
+    client_token: crypto.randomUUID(),
     uuid: auth.profile.id,
     name: auth.profile.name,
     user_properties: '{}',
-    meta: { type: 'msa', demo: false }
+    meta: { type: 'msa', demo: false, xuid: xbox.userXUID, clientId: Titles.MinecraftJava }
   };
   const options = {
     authorization,
@@ -247,7 +271,8 @@ async function launchInstance(id) {
   send('launch-status', { status: 'downloading', message: 'Minecraft-Dateien werden vorbereitet …' });
   activeLaunch = launcher;
   try {
-    await launcher.launch(options);
+    const child = await launcher.launch(options);
+    if (!child) throw new Error('Minecraft konnte nicht gestartet werden. Prüfe, ob Java installiert ist und ob die gewählte Version unterstützt wird.');
     send('launch-status', { status: 'running', message: 'Minecraft wurde gestartet.' });
     return true;
   } catch (error) {
@@ -334,6 +359,8 @@ async function downloadModFile(file, modsPath, versionId) {
   if (!response.ok) throw new Error(`Mod-Download fehlgeschlagen (${response.status}).`);
   const announcedSize = Number(response.headers.get('content-length') || 0);
   if (announcedSize > MAX_MOD_BYTES) throw new Error('Die Mod-Datei ist größer als 250 MB.');
+  const finalUrl = new URL(response.url);
+  if (finalUrl.protocol !== 'https:' || finalUrl.hostname !== 'cdn.modrinth.com') throw new Error('Der Mod-Download wurde auf einen nicht erlaubten Server umgeleitet.');
   const buffer = Buffer.from(await response.arrayBuffer());
   if (!buffer.length || buffer.length > MAX_MOD_BYTES) throw new Error('Die Mod-Datei ist leer oder größer als 250 MB.');
   const algorithm = file.hashes?.sha512 ? 'sha512' : file.hashes?.sha1 ? 'sha1' : null;
@@ -428,6 +455,8 @@ async function installCurseForge({ modId, instanceId }) {
   if (!response.ok) throw new Error(`CurseForge-Download fehlgeschlagen (${response.status}).`);
   const announcedSize = Number(response.headers.get('content-length') || file.fileLength || 0);
   if (announcedSize > MAX_MOD_BYTES) throw new Error('Die Mod-Datei ist größer als 250 MB.');
+  const finalUrl = new URL(response.url);
+  if (finalUrl.protocol !== 'https:' || !(finalUrl.hostname === 'forgecdn.net' || finalUrl.hostname.endsWith('.forgecdn.net'))) throw new Error('Der CurseForge-Download wurde auf einen nicht erlaubten Server umgeleitet.');
   const buffer = Buffer.from(await response.arrayBuffer());
   if (!buffer.length || buffer.length > MAX_MOD_BYTES) throw new Error('Die Mod-Datei ist leer oder größer als 250 MB.');
   const hash = (file.hashes || []).find(item => item.algo === 1);
