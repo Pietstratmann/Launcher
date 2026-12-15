@@ -332,6 +332,8 @@ async function downloadModFile(file, modsPath, versionId) {
   try { await fs.access(finalPath); return false; } catch {}
   const response = await fetch(url, { headers: { 'User-Agent': 'PietLauncher/0.3.0' }, signal: AbortSignal.timeout(90000) });
   if (!response.ok) throw new Error(`Mod-Download fehlgeschlagen (${response.status}).`);
+  const announcedSize = Number(response.headers.get('content-length') || 0);
+  if (announcedSize > MAX_MOD_BYTES) throw new Error('Die Mod-Datei ist größer als 250 MB.');
   const buffer = Buffer.from(await response.arrayBuffer());
   if (!buffer.length || buffer.length > MAX_MOD_BYTES) throw new Error('Die Mod-Datei ist leer oder größer als 250 MB.');
   const algorithm = file.hashes?.sha512 ? 'sha512' : file.hashes?.sha1 ? 'sha1' : null;
@@ -399,5 +401,5 @@ function setWindow(window) { windowRef = window; }
 module.exports = {
   setWindow, signIn, getAccount, signOut, getVersions, listInstances, createInstance,
   deleteInstance, launchInstance, searchModrinth, searchCurseForge, saveCurseForgeKey,
-  installModrinth
+  installModrinth, installCurseForge
 };
